@@ -1,0 +1,110 @@
+pipeline {
+    agent any
+
+    environment {
+        // Namespace details
+        NAMESPACE = 'devops-app'
+        
+        // Image name definitions
+        BACKEND_IMAGE  = 'cloud-native-devops-backend:latest'
+        FRONTEND_IMAGE = 'cloud-native-devops-frontend:latest'
+        
+        // Host Kubeconfig path (usually mapped via Jenkins credential/volume)
+        KUBECONFIG = credentials('kubeconfig-credentials-id') // Simulation identifier
+    }
+
+    stages {
+        // ==========================================
+        // Stage 1: Checkout Source Code
+        // ==========================================
+        stage('Checkout') {
+            steps {
+                echo 'Pulling source code from GitHub repository...'
+                checkout scm
+            }
+        }
+
+        // ==========================================
+        // Stage 2: Code Quality & Unit Testing
+        // ==========================================
+        stage('Lint & Test') {
+            steps {
+                echo 'Setting up Python virtual environment...'
+                dir('app/backend') {
+                    sh '''
+                        python3 -m venv venv
+                        . venv/bin/activate
+                        pip install --upgrade pip
+                        pip install -r requirements.txt
+                        PYTHONPATH=. ./venv/bin/pytest -v
+                    '''
+                }
+            }
+        }
+
+        // ==========================================
+        // Stage 3: Build Container Images
+        // ==========================================
+        stage('Docker Compile') {
+            steps {
+                echo 'Compiling multi-stage Docker images...'
+                sh '''
+                    # Target Minikube's Docker daemon if available, else compile locally
+                    if command -v minikube >/dev/null 2>&1; then
+                        eval $(minikube -p minikube docker-env)
+                    fi
+                    
+                    docker build -t ${BACKEND_IMAGE} ./app/backend
+                    docker build -t ${FRONTEND_IMAGE} ./app/frontend
+                '''
+            }
+        }
+
+        // ==========================================
+        // Stage 4: Deploy Manifests to Kubernetes
+        // ==========================================
+        stage('K8s Deployment') {
+            steps {
+                echo 'Applying Kubernetes base configurations and security rules...'
+                sh '''
+                    kubectl apply -f ./k8s/base/postgres.yaml
+                    kubectl apply -f ./k8s/base/backend.yaml
+                    kubectl apply -f ./k8s/base/backend-v2.yaml
+                    kubectl apply -f ./k8s/base/frontend.yaml
+                    kubectl apply -f ./k8s/base/ingress.yaml
+                    
+                    kubectl apply -f ./k8s/istio/peer-authentication.yaml
+                    kubectl apply -f ./k8s/istio/gateway.yaml
+                    kubectl apply -f ./k8s/istio/destination-rule.yaml
+                    kubectl apply -f ./k8s/istio/traffic-split.yaml
+                '''
+            }
+        }
+
+        // ==========================================
+        // Stage 5: Rollout Restart & Verify
+        // ==========================================
+        stage('SRE Verification') {
+            steps {
+                echo 'Verifying rollouts and validating service health...'
+                sh '''
+                    # Wait for deployments to finish rollout
+                    kubectl rollout status deployment/fastapi-backend-v1 -n ${NAMESPACE} --timeout=90s
+                    kubectl rollout status deployment/react-frontend-n -n ${NAMESPACE} --timeout=90s
+                    
+                    # Run health check query against backend service
+                    kubectl exec -n ${NAMESPACE} deploy/react-frontend -- curl -s http://fastapi-backend-service:8000/health | grep '"status":"UP"'
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo '⚡ CI/CD Pipeline Completed Successfully! Workloads are active and healthy.'
+        }
+        failure {
+            echo '❌ CI/CD Pipeline Failed! Review logs for compilation or test failures.'
+        }
+    }
+}

@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  # ==========================================
+  # Database Service (PostgreSQL)
+  # ==========================================
+  postgres-db:
+    image: postgres:15-alpine
+    container_name: devops_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: devops_db
+      POSTGRES_USER: devops_user
+      POSTGRES_PASSWORD: devops_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devops_user -d devops_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # Backend API Service (FastAPI)
+  # ==========================================
+  fastapi-backend:
+    build:
+      context: ./app/backend
+      dockerfile: Dockerfile
+    container_name: devops_backend
+    restart: always
+    environment:
+      - DATABASE_URL=postgresql://devops_user:devops_password@postgres-db:5432/devops_db
+      - FALLBACK_TO_SQLITE=false
+      - JWT_SECRET_KEY=devops_jwt_secret_key_local_compose_deployment_98765
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+
+  # ==========================================
+  # Frontend Static Service (React + Nginx)
+  # ==========================================
+  react-frontend:
+    build:
+      context: ./app/frontend
+      dockerfile: Dockerfile
+    container_name: devops_frontend
+    restart: always
+    ports:
+      - "3000:80"
+    depends_on:
+      - fastapi-backend
+
+volumes:
+  postgres_data:
+    driver: local

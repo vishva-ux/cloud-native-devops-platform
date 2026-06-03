@@ -1,0 +1,62 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: fastapi-alert-rules
+  namespace: monitoring
+  labels:
+    release: prometheus-stack # Match the Prometheus Helm release label to trigger rules loading
+spec:
+  groups:
+    - name: platform-alerts
+      rules:
+        # ==========================================
+        # Alert 1: PostgreSQL Database Unavailable
+        # ==========================================
+        - alert: PostgresDatabaseDown
+          expr: kube_deployment_status_replicas_available{namespace="devops-app", deployment="postgres-db"} == 0
+          for: 1m
+          labels:
+            severity: critical
+            tier: database
+          annotations:
+            summary: "PostgreSQL Database Pod is offline"
+            description: "The database deployment postgres-db in devops-app has 0 available replicas. Connection pools will crash."
+
+        # ==========================================
+        # Alert 2: FastAPI Backend Deployment Offline
+        # ==========================================
+        - alert: FastAPIBackendDown
+          expr: kube_deployment_status_replicas_available{namespace="devops-app", deployment=~"fastapi-backend-.*"} == 0
+          for: 1m
+          labels:
+            severity: critical
+            tier: backend
+          annotations:
+            summary: "All replicas of FastAPI Backend are down"
+            description: "Workload backend has no active endpoints in the devops-app namespace. Platform CRUD services are failing."
+
+        # ==========================================
+        # Alert 3: Container CPU Saturation
+        # ==========================================
+        - alert: ContainerHighCpuUsage
+          expr: sum(rate(container_cpu_usage_seconds_total{namespace="devops-app", container=~"backend|frontend"}[5m])) by (pod, container) > 0.85
+          for: 5m
+          labels:
+            severity: warning
+            tier: compute
+          annotations:
+            summary: "Container CPU saturation threshold breached"
+            description: "Container {{ $labels.container }} in pod {{ $labels.pod }} is utilizing >85% CPU for over 5 minutes. Check HPA logs."
+
+        # ==========================================
+        # Alert 4: HTTP 5xx Server Error Spike
+        # ==========================================
+        - alert: HighHttp5xxErrorRate
+          expr: sum(rate(http_requests_total{status=~"5.."}[2m])) by (handler) / sum(rate(http_requests_total[2m])) by (handler) > 0.05
+          for: 2m
+          labels:
+            severity: critical
+            tier: API
+          annotations:
+            summary: "HTTP 5xx server errors exceeding 5%"
+            description: "API route {{ $labels.handler }} is returning 5xx responses for more than 5% of requests over a 2-minute window."

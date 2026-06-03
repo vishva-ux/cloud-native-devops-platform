@@ -1,0 +1,15 @@
+apiVersion: networking.istio.io/v1alpha3
+kind: Gateway
+metadata:
+  name: platform-gateway
+  namespace: devops-app
+spec:
+  selector:
+    istio: ingressgateway # Links to the default Istio Ingress Gateway controller pods
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - "devops.local"

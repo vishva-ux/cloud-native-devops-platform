@@ -1,0 +1,15 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: fastapi-servicemonitor
+  namespace: devops-app
+  labels:
+    release: prometheus-stack # Links this monitor with the deployed Prometheus instance
+spec:
+  selector:
+    matchLabels:
+      app: fastapi-backend # Matches fastapi-backend-service selector
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 10s # Scrape interval optimized for local demonstration response times

@@ -1,0 +1,42 @@
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: platform-routes
+  namespace: devops-app
+spec:
+  hosts:
+    - "devops.local"
+  gateways:
+    - platform-gateway
+  http:
+    # 1. Route API, telemetry, and docs with Canary Traffic Splitting (90% v1, 10% v2)
+    - match:
+        - uri:
+            prefix: /api
+        - uri:
+            prefix: /health
+        - uri:
+            prefix: /metrics
+        - uri:
+            prefix: /docs
+        - uri:
+            exact: /openapi.json
+      route:
+        - destination:
+            host: fastapi-backend-service.devops-app.svc.cluster.local
+            subset: v1
+            port:
+              number: 8000
+          weight: 90
+        - destination:
+            host: fastapi-backend-service.devops-app.svc.cluster.local
+            subset: v2
+            port:
+              number: 8000
+          weight: 10
+    # 2. Route all other requests (root & assets) to React Frontend
+    - route:
+        - destination:
+            host: react-frontend-service.devops-app.svc.cluster.local
+            port:
+              number: 80

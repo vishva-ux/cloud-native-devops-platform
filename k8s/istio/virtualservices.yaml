@@ -1,0 +1,34 @@
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: platform-routes
+  namespace: devops-app
+spec:
+  hosts:
+    - "devops.local"
+  gateways:
+    - platform-gateway
+  http:
+    # 1. Route API, telemetry, and docs to FastAPI backend
+    - match:
+        - uri:
+            prefix: /api
+        - uri:
+            prefix: /health
+        - uri:
+            prefix: /metrics
+        - uri:
+            prefix: /docs
+        - uri:
+            exact: /openapi.json
+      route:
+        - destination:
+            host: fastapi-backend-service.devops-app.svc.cluster.local
+            port:
+              number: 8000
+    # 2. Route all other requests (root & assets) to React Frontend
+    - route:
+        - destination:
+            host: react-frontend-service.devops-app.svc.cluster.local
+            port:
+              number: 80
