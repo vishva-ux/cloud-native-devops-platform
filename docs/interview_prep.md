@@ -7,13 +7,13 @@ This guide provides a professional project summary template for resumes, key tec
 ## 📄 Resume-Ready Project Description
 
 ### Project Title: Cloud-Native DevOps & Platform Engineering Orchestrator
-**Tech Stack**: Kubernetes (Minikube), Docker, FastAPI, React.js, PostgreSQL, Terraform, Istio Service Mesh, NGINX Ingress, Prometheus, Grafana, Jenkins, GitHub.
+**Tech Stack**: Kubernetes (Minikube), Docker, FastAPI, React.js, PostgreSQL, Terraform, Istio Service Mesh, NGINX Ingress, Prometheus, Grafana, Jenkins, GitHub Actions, GitHub.
 
 *   Designed and provisioned a **multi-stage microservices catalog platform** locally using **Terraform (IaC)**, automating the deployment of custom namespaces, NGINX Ingress Controller, and Prometheus/Grafana stacks with zero manual bootstrapping.
 *   Containerized Python FastAPI and React.js SPAs using **multi-stage Docker builds**, shrinking final runtime footprint by **60%** and enforcing **unprivileged non-root execution (UID 10001)** to satisfy enterprise security standards.
 *   Configured **Istio Service Mesh** integrations across the application namespace; implemented **strict mutual TLS (mTLS)** to encrypt all service-to-service communication and verify proxy handshake boundaries.
 *   Orchestrated a **Canary Release pipeline (90/10 split)** using Istio **VirtualServices** and **DestinationRules**, routing ingress traffic dynamically based on weighted subsets to enable zero-downtime canary rollouts.
-*   Built a declarative **Jenkinsfile CI/CD pipeline** in Docker utilizing host socket mounts, automating testing (pytest), image caching in Minikube's Docker daemon, resource rollout, and SRE post-deploy check validation stages.
+*   Built declarative **CI/CD pipelines** using **GitHub Actions** and **Jenkins**, automating unit testing (pytest), container image compilation, local Minikube integration testing, resource rollout, and SRE health check validation.
 *   Established a robust **observability layer** utilizing **Prometheus Alertmanager** and **ServiceMonitors** to scrape FastAPI telemetry, and exposed a Grafana NodePort mapping (Port 32000) for real-time cluster health monitoring.
 *   Configured a Kubernetes **Horizontal Pod Autoscaler (HPA)** using `autoscaling/v2` with `metrics-server` integration to scale API container replicas dynamically based on CPU utilization thresholds.
 

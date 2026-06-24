@@ -21,7 +21,7 @@ External Client Requests (Browser)
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**PostgreSQL Database**  
 
 *   **Observability Plane**: Prometheus Server + Grafana Dashboards (NodePort 32000)
-*   **CI/CD Pipeline**: GitHub Webhooks → Jenkins in Docker → Minikube Local Registry → K8s Rollouts
+*   **CI/CD Pipeline**: GitHub Actions (Lint, Test, Docker Build, & Kubernetes/Istio Integration Tests) or Jenkins Pipeline
 *   **Infrastructure Plane**: Terraform provisioning Local Namespaces, Ingress, and Monitoring
 
 ---
@@ -55,6 +55,9 @@ External Client Requests (Browser)
 ## 📁 Repository Structure
 
 ```text
+├── .github/                           # GitHub configuration
+│   └── workflows/
+│       └── ci-cd.yml                  # GitHub Actions CI/CD pipeline
 ├── README.md                          # Main project guide
 ├── docker-compose.yml                 # Sandbox developer compose setup
 ├── app/                               # Application Source Code
